@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>腎臟過濾模型｜eGFR（CKD-EPI 2021）與腎元教學</title>
+<meta name="description" content="以 CKD-EPI 2021 與 Cockcroft–Gault 公式互動估算 eGFR、肌酸酐清除率、過濾分率與 CKD 分期，並以腎元模型說明清除率概念。僅供教育用途，非醫療建議。">
+<style>
+:root{--bg:#f4f7f7;--card:#fff;--ink:#17323a;--muted:#5b737c;--line:#d7e3e6;--teal:#0e7c86;--teal2:#0a5c64;--amber:#fff3d6;--amberline:#e5a83b;--red:#c0392b;--green:#1e8449;--radius:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header{background:linear-gradient(135deg,#0a5c64,#0e7c86 60%,#25a7a0);color:#fff;padding:26px 16px 20px}
+.wrap{max-width:980px;margin:0 auto;padding:0 14px}
+header h1{margin:0 0 4px;font-size:1.65rem}
+header p{margin:0;opacity:.92;font-size:.95rem}
+.banner{background:var(--amber);border:2px solid var(--amberline);border-radius:var(--radius);padding:12px 16px;margin:16px 0;font-size:.95rem}
+.banner b{color:#8a5a00}
+main{padding-bottom:10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:16px 0;box-shadow:0 1px 4px rgba(10,60,70,.06)}
+h2{margin:0 0 8px;font-size:1.2rem;color:var(--teal2)}
+h3{margin:16px 0 6px;font-size:1rem}
+p{margin:6px 0}
+.muted{color:var(--muted);font-size:.9rem}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:720px){.grid{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}}
+label.ctl{display:block;margin:12px 0 2px;font-weight:600;font-size:.95rem}
+label.ctl .val{float:right;color:var(--teal2);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--teal);height:32px}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.seg button,.preset{border:1.5px solid var(--teal);background:#fff;color:var(--teal2);border-radius:999px;padding:7px 16px;font-size:.95rem;cursor:pointer;font-family:inherit}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.preset{background:#eef7f7}
+button:active{transform:translateY(1px)}
+.big{font-size:2.6rem;font-weight:800;color:var(--teal2);line-height:1.15;font-variant-numeric:tabular-nums}
+.big small{font-size:1rem;font-weight:600;color:var(--muted)}
+.stat{background:#eef7f7;border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center}
+.stat .n{font-size:1.55rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stat .t{font-size:.85rem;color:var(--muted)}
+.formula{background:#f7fbfb;border:1px dashed var(--teal);border-radius:10px;padding:10px 14px;font-size:.92rem;overflow-x:auto;white-space:nowrap}
+canvas{width:100%;height:auto;display:block;background:#fbfdfe;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+th{background:#eef7f7}
+tr.hl td{background:#fff3d6;font-weight:700}
+.bar-row{display:grid;grid-template-columns:88px 1fr 118px;gap:8px;align-items:center;margin:5px 0;font-size:.9rem}
+.bar-track{background:#e8f0f2;border-radius:6px;height:18px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;transition:width .25s}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:.8rem;font-weight:700;color:#fff}
+footer{color:var(--muted);font-size:.88rem;padding:8px 0 34px}
+footer .banner{margin-top:0}
+.kbd-note{font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🫘 腎臟過濾模型</h1>
+    <p>eGFR 估算（CKD-EPI 2021）、肌酸酐清除率、過濾分率、CKD 分期與腎元再吸收／分泌教學模型</p>
+  </div>
+</header>
+<div class="wrap">
+  <div class="banner" role="note">
+    <b>⚠️ 非醫療建議聲明：</b>本站僅供教育用途，非醫療建議，不能用於診斷或治療。頁面上的 eGFR、清除率等皆為依公開公式計算的<b>教學估計值</b>；真實 eGFR 需由檢驗室肌酸酐（標準化校準）配合臨床脈絡判讀，腎功能問題請諮詢醫師。
+  </div>
+
+  <main>
+  <section aria-labelledby="h-egfr">
+    <h2 id="h-egfr">1️⃣ eGFR 估算：CKD-EPI 2021（不含種族）</h2>
+    <p>腎絲球過濾率（GFR）是腎臟每分鐘過濾血漿的體積。臨床上通常不直接量測，而是用血清肌酸酐（Scr）、年齡與性別代入估算公式。以下使用 2021 年 CKD-EPI 公式（Inker 等人，<i>NEJM</i> 2021；已移除種族係數）即時計算：</p>
+    <p class="formula">eGFR = 142 × min(Scr/κ, 1)<sup>α</sup> × max(Scr/κ, 1)<sup>−1.200</sup> × 0.9938<sup>年齡</sup> × 1.012（女性）</p>
+    <p class="muted">κ：女性 0.7、男性 0.9 mg/dL；α：女性 −0.241、男性 −0.302。Scr 單位 mg/dL（µmol/L ÷ 88.4 = mg/dL）。結果單位 mL/min/1.73 m²。</p>
+
+    <div class="seg" role="group" aria-label="情境預設">
+      <button type="button" class="preset" data-preset="young">🧑 年輕健康</button>
+      <button type="button" class="preset" data-preset="middle">🧑‍💼 中年</button>
+      <button type="button" class="preset" data-preset="elderly">👴 高齡</button>
+      <button type="button" class="preset" data-preset="ckd">🏥 肌酸酐偏高（示意）</button>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label class="ctl">性別</label>
+        <div class="seg" role="group" aria-label="性別">
+          <button type="button" id="sexM" aria-pressed="true">男性</button>
+          <button type="button" id="sexF" aria-pressed="false">女性</button>
+        </div>
+        <label class="ctl" for="age">年齡 <span class="val"><span id="ageV">50</span> 歲</span></label>
+        <input type="range" id="age" min="18" max="95" step="1" value="50">
+        <label class="ctl" for="scr">血清肌酸酐 Scr <span class="val"><span id="scrV">1.00</span> mg/dL（<span id="scrUmol">88</span> µmol/L）</span></label>
+        <input type="range" id="scr" min="0.3" max="6" step="0.05" value="1">
+        <label class="ctl" for="weight">體重（Cockcroft–Gault 用） <span class="val"><span id="weightV">70</span> kg</span></label>
+        <input type="range" id="weight" min="35" max="140" step="1" value="70">
+        <label class="ctl" for="height">身高（體表面積校正用） <span class="val"><span id="heightV">170</span> cm</span></label>
+        <input type="range" id="height" min="130" max="200" step="1" value="170">
+      </div>
+      <div>
+        <div class="stat">
+          <div class="t">eGFR（CKD-EPI 2021，教學估計）</div>
+          <div class="big"><span id="egfrOut">–</span> <small>mL/min/1.73 m²</small></div>
+          <div>對應 G 分期（僅依 eGFR 數值）：<span class="tag" id="stageTag">–</span> <span id="stageDesc"></span></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
+          <div class="stat"><div class="t">肌酸酐清除率 CrCl<br>Cockcroft–Gault</div><div class="n"><span id="crclOut">–</span></div><div class="t">mL/min（未校正）</div></div>
+          <div class="stat"><div class="t">CrCl 以體表面積校正<br>BSA = <span id="bsaOut">–</span> m²</div><div class="n"><span id="crclAdjOut">–</span></div><div class="t">mL/min/1.73 m²</div></div>
+        </div>
+        <p class="muted">Cockcroft–Gault（1976）：CrCl = [(140 − 年齡) × 體重] ÷ (72 × Scr)，女性再 × 0.85。它估的是肌酸酐清除率（非 GFR 本身，因腎小管會分泌少量肌酸酐，通常略高估 GFR），且受體重／肌肉量影響大；現代 eGFR 報告多用 CKD-EPI。兩者皆為估計，急性腎損傷、肌肉量極端、懷孕等情況都不適用。</p>
+      </div>
+    </div>
+
+    <h3>年齡效應：同樣肌酸酐，年紀越大 eGFR 越低</h3>
+    <canvas id="ageChart" width="920" height="360" aria-label="eGFR 隨年齡變化曲線圖"></canvas>
+    <p class="muted">曲線為目前性別下，Scr = 0.8 / 1.0 / 1.5 / 2.5 mg/dL 時 eGFR 隨年齡的變化（公式的 0.9938<sup>年齡</sup> 項）；圓點為目前設定。這反映公式內建的年齡衰退，不代表個人腎功能必然如此變化。</p>
+  </section>
+
+  <section aria-labelledby="h-stage">
+    <h2 id="h-stage">2️⃣ CKD 分期（G 分期，依 eGFR）</h2>
+    <p>慢性腎臟病（CKD）分期依 KDIGO 以 eGFR 分 G1–G5，並配合白蛋白尿分 A1–A3；且需異常持續 <b>超過 3 個月</b>才算慢性，單一次數值不能診斷 CKD。下表高亮列為目前 eGFR 落入的區間（教學示意）：</p>
+    <table id="stageTable">
+      <thead><tr><th>分期</th><th>eGFR（mL/min/1.73 m²）</th><th>說明（一般資訊）</th></tr></thead>
+      <tbody>
+        <tr data-stage="G1"><td>G1</td><td>≥ 90</td><td>正常或偏高（需有腎損傷證據才算 CKD）</td></tr>
+        <tr data-stage="G2"><td>G2</td><td>60–89</td><td>輕度下降（需有腎損傷證據才算 CKD）</td></tr>
+        <tr data-stage="G3a"><td>G3a</td><td>45–59</td><td>輕至中度下降</td></tr>
+        <tr data-stage="G3b"><td>G3b</td><td>30–44</td><td>中至重度下降</td></tr>
+        <tr data-stage="G4"><td>G4</td><td>15–29</td><td>重度下降</td></tr>
+        <tr data-stage="G5"><td>G5</td><td>&lt; 15</td><td>腎衰竭範圍</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">白蛋白尿（尿白蛋白／肌酸酐比 ACR）：A1 &lt; 30 mg/g、A2 30–300 mg/g、A3 &gt; 300 mg/g。完整風險評估需 G + A 分期加上病因，本頁不做個人風險判讀。</p>
+  </section>
+
+  <section aria-labelledby="h-clear">
+    <h2 id="h-clear">3️⃣ 清除率概念：菊糖（inulin）與 PAH（示意模型）</h2>
+    <p>某物質的<b>清除率</b> C = U × V ÷ P（尿中濃度 × 尿流速 ÷ 血漿濃度），代表每分鐘有多少血漿被「清掉」該物質，單位 mL/min。</p>
+    <ul>
+      <li><b>菊糖（inulin）</b>：自由過濾、不被再吸收也不分泌 → 清除率 ≈ GFR（研究用金標準，臨床不常用）。</li>
+      <li><b>PAH（對胺基馬尿酸）</b>：過濾外還被腎小管大量分泌，幾乎全被抽取 → 清除率 ≈ 有效腎血漿流量（ERPF）。</li>
+      <li><b>葡萄糖</b>：過濾後幾乎全被再吸收 → 清除率 ≈ 0。</li>
+      <li><b>肌酸酐</b>：少量分泌 → 清除率略高於 GFR。</li>
+    </ul>
+    <div class="seg" role="group" aria-label="選擇物質">
+      <button type="button" class="subBtn" data-sub="inulin" aria-pressed="true">菊糖 inulin</button>
+      <button type="button" class="subBtn" data-sub="pah" aria-pressed="false">PAH</button>
+      <button type="button" class="subBtn" data-sub="glucose" aria-pressed="false">葡萄糖</button>
+      <button type="button" class="subBtn" data-sub="creatinine" aria-pressed="false">肌酸酐</button>
+      <button type="button" class="subBtn" data-sub="urea" aria-pressed="false">尿素</button>
+      <button type="button" class="subBtn" data-sub="sodium" aria-pressed="false">鈉離子 Na⁺</button>
+    </div>
+    <div id="subBars"></div>
+    <p id="subNote"></p>
+    <p class="muted">長條為教學示意比例（以典型成人 GFR ≈ 125 mL/min、腎血漿流量 ≈ 600 mL/min 為基準的相對量），非個人量測值。</p>
+
+    <h3>過濾分率（filtration fraction, FF）</h3>
+    <p>FF = GFR ÷ 腎血漿流量（RPF），典型約 20%：流經腎臟的血漿約五分之一被過濾成原尿，其餘由出球小動脈離開、供應腎小管周圍微血管。</p>
+    <div class="grid">
+      <div>
+        <label class="ctl" for="rpf">腎血漿流量 RPF <span class="val"><span id="rpfV">600</span> mL/min</span></label>
+        <input type="range" id="rpf" min="200" max="1000" step="10" value="600">
+        <label class="ctl" for="gfrAbs">絕對 GFR（未以 1.73 m² 校正） <span class="val"><span id="gfrAbsV">125</span> mL/min</span></label>
+        <input type="range" id="gfrAbs" min="5" max="200" step="1" value="125">
+        <button type="button" class="preset" id="syncGfr">↙ 將上方 eGFR 換算帶入</button>
+      </div>
+      <div class="stat">
+        <div class="t">過濾分率 FF = GFR ÷ RPF</div>
+        <div class="big"><span id="ffOut">–</span><small> %</small></div>
+        <div class="t" id="ffNote"></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-nephron">
+    <h2 id="h-nephron">4️⃣ 腎元：單一腎元 GFR 與總 GFR</h2>
+    <p>每顆腎臟約有 <b>80 萬～120 萬</b>個腎元（個體差異大）。總 GFR = 腎元數 × 單一腎元 GFR（SNGFR）。腎元流失時，剩下的腎元會代償性提高單一過濾量（hyperfiltration），所以早期腎元減少，總 GFR 可能看似正常——這也是只看 eGFR 的限制之一（教學模型）。</p>
+    <canvas id="nephronCanvas" width="920" height="420" aria-label="腎元示意圖：腎絲球與腎小管各段"></canvas>
+    <p class="muted">示意圖：腎絲球過濾 → 近曲小管（再吸收約 65% 濾液、幾乎全部葡萄糖）→ 亨利氏環（濃縮尿液）→ 遠曲小管／集尿管（受 ADH、醛固酮調節水與鈉）。每天過濾約 180 L 原尿，最終尿量約 1–2 L，&gt;99% 被再吸收。</p>
+    <div class="grid">
+      <div>
+        <label class="ctl" for="nephronLoss">腎元流失比例 <span class="val"><span id="nephronLossV">0</span> %</span></label>
+        <input type="range" id="nephronLoss" min="0" max="90" step="1" value="0">
+        <label class="ctl" for="comp">代償強度（SNGFR 上升上限） <span class="val"><span id="compV">60</span> %</span></label>
+        <input type="range" id="comp" min="0" max="150" step="5" value="60">
+      </div>
+      <div>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="stat"><div class="t">剩餘腎元（雙腎）</div><div class="n" id="nephronLeft">200 萬</div></div>
+          <div class="stat"><div class="t">單一腎元 GFR</div><div class="n"><span id="sngfrOut">–</span></div><div class="t">nL/min</div></div>
+          <div class="stat"><div class="t">總 GFR（模型）</div><div class="n"><span id="totalGfrOut">–</span></div><div class="t">mL/min</div></div>
+          <div class="stat"><div class="t">每日原尿量</div><div class="n"><span id="filtrateOut">–</span></div><div class="t">L/day</div></div>
+        </div>
+      </div>
+    </div>
+    <p class="muted">基準：雙腎 200 萬腎元、SNGFR 62.5 nL/min → 總 GFR 125 mL/min（180 L/day）。代償模型為簡化示意：SNGFR 隨流失比例上升但不超過上限，非臨床預測。</p>
+  </section>
+
+  <section aria-labelledby="h-notes">
+    <h2 id="h-notes">📌 判讀限制（一般資訊）</h2>
+    <ul>
+      <li>肌酸酐受肌肉量、飲食（肉類）、藥物（如 trimethoprim 抑制分泌）影響；肌肉量少者 Scr 偏低、eGFR 可能高估。</li>
+      <li>eGFR 公式適用於腎功能穩定的成人；急性變化時 Scr 尚未達平衡，公式不適用。</li>
+      <li>胱蛋白 C（cystatin C）公式（CKD-EPI 2012/2021 合併式）可在需要確認時使用，本頁未實作。</li>
+      <li>藥物劑量調整常依 Cockcroft–Gault 或絕對 GFR，須由醫療人員依藥品仿單判斷。</li>
+    </ul>
+  </section>
+  </main>
+
+  <footer>
+    <div class="banner"><b>⚠️ 再次提醒：</b>本站僅供教育用途，非醫療建議，不能用於診斷或治療。所有數值為公式教學估計與示意模型；如有腎功能疑慮，請諮詢醫師並以檢驗報告為準。</div>
+    <p>公式來源：Inker LA et al. New Creatinine- and Cystatin C–Based Equations to Estimate GFR without Race. <i>N Engl J Med</i> 2021;385:1737–1749（CKD-EPI 2021）；Cockcroft DW, Gault MH. <i>Nephron</i> 1976;16:31–41；KDIGO CKD 分期（G/A 分期）。單一 HTML 檔案、無外部依賴、可離線使用。</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ---------- core model (pure functions, exposed for tests) ---------- */
+function egfrCkEpi2021(scrMgDl, ageYears, female){
+  var kappa = female ? 0.7 : 0.9;
+  var alpha = female ? -0.241 : -0.302;
+  var r = scrMgDl / kappa;
+  var v = 142 * Math.pow(Math.min(r,1), alpha) * Math.pow(Math.max(r,1), -1.200)
+        * Math.pow(0.9938, ageYears) * (female ? 1.012 : 1);
+  return v;
+}
+function crClCockcroftGault(scrMgDl, ageYears, weightKg, female){
+  var v = ((140 - ageYears) * weightKg) / (72 * scrMgDl);
+  return female ? v * 0.85 : v;
+}
+function bsaDuBois(heightCm, weightKg){
+  return 0.007184 * Math.pow(heightCm, 0.725) * Math.pow(weightKg, 0.425);
+}
+function ckdStage(egfr){
+  if (egfr >= 90) return "G1";
+  if (egfr >= 60) return "G2";
+  if (egfr >= 45) return "G3a";
+  if (egfr >= 30) return "G3b";
+  if (egfr >= 15) return "G4";
+  return "G5";
+}
+var STAGE_DESC = {G1:"正常或偏高",G2:"輕度下降",G3a:"輕至中度下降",G3b:"中至重度下降",G4:"重度下降",G5:"腎衰竭範圍"};
+var STAGE_COLOR = {G1:"#1e8449",G2:"#7fb069",G3a:"#e5a83b",G3b:"#e67e22",G4:"#d35400",G5:"#c0392b"};
+function filtrationFraction(gfrMlMin, rpfMlMin){ return gfrMlMin / rpfMlMin; }
+function clearance(uConc, urineFlowMlMin, pConc){ return uConc * urineFlowMlMin / pConc; }
+function umolToMgDl(umol){ return umol / 88.4; }
+function mgDlToUmol(mg){ return mg * 88.4; }
+/* substance handling, illustrative fractions of filtered load.
+   filtered is relative to GFR=125 mL/min baseline; clearance shown mL/min. */
+var SUBSTANCES = {
+  inulin:     {name:"菊糖 inulin", filtered:100, reabsorbed:0,  secreted:0,  clearanceMlMin:125,
+               note:"自由過濾、不再吸收、不分泌：清除率 = GFR，是量測 GFR 的金標準（研究用）。"},
+  pah:        {name:"PAH", filtered:20, reabsorbed:0, secreted:75, clearanceMlMin:594,
+               note:"除過濾外被近曲小管大量分泌，抽取率約 90%：清除率 ≈ 有效腎血漿流量（ERPF ≈ 600 mL/min）。長條以腎血漿流量為 100 基準。"},
+  glucose:    {name:"葡萄糖", filtered:100, reabsorbed:100, secreted:0, clearanceMlMin:0,
+               note:"正常血糖下近曲小管幾乎 100% 再吸收（SGLT），清除率 ≈ 0；血糖超過腎閾值（約 180 mg/dL）才出現糖尿。"},
+  creatinine: {name:"肌酸酐", filtered:100, reabsorbed:0, secreted:12, clearanceMlMin:140,
+               note:"自由過濾外加少量腎小管分泌：清除率比 GFR 高約 10–20%，所以 CrCl 略高估 GFR。"},
+  urea:       {name:"尿素", filtered:100, reabsorbed:55, secreted:0, clearanceMlMin:56,
+               note:"約 40–60% 被再吸收（隨尿流速與 ADH 變化）：清除率明顯低於 GFR，故 BUN 不是好的 GFR 指標。"},
+  sodium:     {name:"鈉離子 Na⁺", filtered:100, reabsorbed:99.3, secreted:0, clearanceMlMin:0.9,
+               note:"每天過濾約 25,000 mmol 鈉，>99% 被再吸收，排出僅約 100 mmol：清除率極低，精密調節體液量。"}
+};
+var BASE_NEPHRONS = 2000000, BASE_SNGFR_NL = 62.5; // 2M * 62.5 nL/min = 125 mL/min
+function nephronModel(lossPct, compCapPct){
+  var remainFrac = 1 - lossPct/100;
+  var nephrons = BASE_NEPHRONS * remainFrac;
+  // illustrative compensation: SNGFR rises toward cap as nephrons are lost
+  var rise = Math.min(compCapPct/100, (lossPct/100) * 1.2);
+  var sngfr = BASE_SNGFR_NL * (1 + rise);
+  var totalGfr = nephrons * sngfr / 1e6; // nL -> mL
+  return {nephrons:nephrons, sngfrNlMin:sngfr, totalGfrMlMin:totalGfr,
+          filtrateLDay: totalGfr * 1440 / 1000};
+}
+var PRESETS = {
+  young:   {female:false, age:30, scr:0.9, weight:70, height:175},
+  middle:  {female:true,  age:50, scr:0.8, weight:60, height:162},
+  elderly: {female:true,  age:80, scr:1.0, weight:55, height:155},
+  ckd:     {female:false, age:60, scr:2.4, weight:72, height:168}
+};
+
+/* ---------- state + UI ---------- */
+var state = {female:false, age:50, scr:1.0, weight:70, height:170,
+             rpf:600, gfrAbs:125, substance:"inulin", nephronLoss:0, comp:60};
+function $(id){ return document.getElementById(id); }
+function fmt(x, d){ return x.toFixed(d===undefined?0:d); }
+
+function compute(){
+  var egfr = egfrCkEpi2021(state.scr, state.age, state.female);
+  var crcl = crClCockcroftGault(state.scr, state.age, state.weight, state.female);
+  var bsa = bsaDuBois(state.height, state.weight);
+  return {egfr:egfr, crcl:crcl, bsa:bsa, crclAdj:crcl*1.73/bsa,
+          stage:ckdStage(egfr), ff:filtrationFraction(state.gfrAbs, state.rpf),
+          nephron:nephronModel(state.nephronLoss, state.comp)};
+}
+
+function render(){
+  var r = compute();
+  $("ageV").textContent = state.age;
+  $("scrV").textContent = fmt(state.scr,2);
+  $("scrUmol").textContent = fmt(mgDlToUmol(state.scr));
+  $("weightV").textContent = state.weight;
+  $("heightV").textContent = state.height;
+  $("sexM").setAttribute("aria-pressed", String(!state.female));
+  $("sexF").setAttribute("aria-pressed", String(state.female));
+  $("egfrOut").textContent = fmt(r.egfr);
+  var tag = $("stageTag");
+  tag.textContent = r.stage; tag.style.background = STAGE_COLOR[r.stage];
+  $("stageDesc").textContent = STAGE_DESC[r.stage];
+  $("crclOut").textContent = fmt(r.crcl);
+  $("bsaOut").textContent = fmt(r.bsa,2);
+  $("crclAdjOut").textContent = fmt(r.crclAdj);
+  var rows = document.querySelectorAll("#stageTable tbody tr");
+  for (var i=0;i<rows.length;i++)
+    rows[i].className = rows[i].getAttribute("data-stage")===r.stage ? "hl" : "";
+  $("rpfV").textContent = state.rpf;
+  $("gfrAbsV").textContent = state.gfrAbs;
+  $("ffOut").textContent = fmt(r.ff*100,1);
+  $("ffNote").textContent = r.ff>0.35 ? "高於典型範圍（示意）：可能代表出球小動脈收縮等生理變化，需臨床判讀。"
+    : r.ff<0.1 ? "低於典型範圍（示意）。" : "接近典型值約 20%。";
+  $("nephronLossV").textContent = state.nephronLoss;
+  $("compV").textContent = state.comp;
+  $("nephronLeft").textContent = fmt(r.nephron.nephrons/10000) + " 萬";
+  $("sngfrOut").textContent = fmt(r.nephron.sngfrNlMin,1);
+  $("totalGfrOut").textContent = fmt(r.nephron.totalGfrMlMin);
+  $("filtrateOut").textContent = fmt(r.nephron.filtrateLDay);
+  renderSubstance();
+  drawAgeChart(r.egfr);
+  drawNephron(r);
+  return r;
+}
+
+function renderSubstance(){
+  var s = SUBSTANCES[state.substance];
+  var excreted = Math.max(0, s.filtered - s.reabsorbed + s.secreted);
+  var rows = [
+    ["過濾負荷", s.filtered, "#0e7c86"],
+    ["再吸收", s.reabsorbed, "#7fb069"],
+    ["分泌", s.secreted, "#e5a83b"],
+    ["排出（尿）", excreted, "#c0392b"]
+  ];
+  var html = "";
+  for (var i=0;i<rows.length;i++){
+    var pct = Math.min(100, rows[i][1]);
+    html += '<div class="bar-row"><span>'+rows[i][0]+'</span>'
+      + '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+rows[i][2]+'"></div></div>'
+      + '<span>'+fmt(rows[i][1], rows[i][1]%1?1:0)+'（相對單位）</span></div>';
+  }
+  html += '<p><b>'+s.name+'</b> 清除率 ≈ <b>'+fmt(s.clearanceMlMin, s.clearanceMlMin<2?1:0)+' mL/min</b>'
+        + '（相對 GFR 125：'+fmt(s.clearanceMlMin/125*100)+' %）</p>';
+  $("subBars").innerHTML = html;
+  $("subNote").textContent = s.note;
+  var btns = document.querySelectorAll(".subBtn");
+  for (var j=0;j<btns.length;j++)
+    btns[j].setAttribute("aria-pressed", String(btns[j].getAttribute("data-sub")===state.substance));
+}
+
+function ctx2d(id){ var c=$(id); return c && c.getContext ? c.getContext("2d") : null; }
+function drawAgeChart(curEgfr){
+  var cv = $("ageChart"), g = ctx2d("ageChart"); if(!g) return;
+  var W=cv.width,H=cv.height,L=56,R=16,T=18,B=40;
+  g.clearRect(0,0,W,H);
+  var x=function(a){return L+(a-18)/(95-18)*(W-L-R);};
+  var y=function(v){return H-B-(v/140)*(H-T-B);};
+  g.strokeStyle="#d7e3e6"; g.fillStyle="#5b737c"; g.font="13px sans-serif"; g.lineWidth=1;
+  [0,30,60,90,120].forEach(function(v){ g.beginPath();g.moveTo(L,y(v));g.lineTo(W-R,y(v));g.stroke();
+    g.fillText(String(v),L-30,y(v)+4); });
+  [20,40,60,80].forEach(function(a){ g.fillText(a+"歲",x(a)-12,H-14); });
+  g.fillText("eGFR",6,T+4);
+  // stage bands
+  g.fillStyle="rgba(192,57,43,.07)"; g.fillRect(L,y(15),W-L-R,y(0)-y(15));
+  g.fillStyle="rgba(229,168,59,.10)"; g.fillRect(L,y(60),W-L-R,y(30)-y(60));
+  var series=[[0.8,"#1e8449"],[1.0,"#0e7c86"],[1.5,"#e67e22"],[2.5,"#c0392b"]];
+  series.forEach(function(sr){
+    g.strokeStyle=sr[1]; g.lineWidth=2.5; g.beginPath();
+    for(var a=18;a<=95;a+=1){ var v=egfrCkEpi2021(sr[0],a,state.female);
+      var px=x(a),py=y(Math.min(140,v)); a===18?g.moveTo(px,py):g.lineTo(px,py); }
+    g.stroke(); g.fillStyle=sr[1];
+    g.fillText("Scr "+sr[0].toFixed(1), W-R-64, y(Math.min(140,egfrCkEpi2021(sr[0],95,state.female)))-6);
+  });
+  g.fillStyle="#17323a"; g.beginPath();
+  g.arc(x(state.age), y(Math.min(140,curEgfr)), 6, 0, Math.PI*2); g.fill();
+  g.fillText("目前 "+fmt(curEgfr), x(state.age)+10, y(Math.min(140,curEgfr))-8);
+}
+function drawNephron(r){
+  var cv=$("nephronCanvas"), g=ctx2d("nephronCanvas"); if(!g) return;
+  var W=cv.width,H=cv.height; g.clearRect(0,0,W,H);
+  g.font="15px sans-serif"; g.lineWidth=3;
+  var loss=state.nephronLoss/100;
+  // glomerulus: tuft of circles, greyed by loss
+  g.strokeStyle="#0e7c86"; g.fillStyle="#eef7f7";
+  g.beginPath(); g.arc(150,130,78,0,Math.PI*2); g.fill(); g.stroke();
+  var alive=Math.round(24*(1-loss));
+  for(var i=0;i<24;i++){
+    var ang=i/24*Math.PI*2, rad=26+(i%3)*18;
+    g.fillStyle = i<alive ? "#c0392b" : "#c9d4d8";
+    g.beginPath(); g.arc(150+Math.cos(ang)*rad,130+Math.sin(ang)*rad,10,0,Math.PI*2); g.fill();
+  }
+  g.fillStyle="#17323a"; g.fillText("腎絲球（過濾）",96,238);
+  g.fillText("入球小動脈 →",18,52); g.fillText("← 出球小動脈",196,52);
+  // tubule path
+  g.strokeStyle="#e5a83b"; g.lineWidth=13; g.lineCap="round"; g.beginPath();
+  g.moveTo(228,130); g.bezierCurveTo(320,60,420,80,470,150);
+  g.bezierCurveTo(520,230,500,340,560,360); g.bezierCurveTo(620,380,640,260,660,170);
+  g.stroke();
+  g.strokeStyle="#0e7c86"; g.beginPath();
+  g.moveTo(660,170); g.bezierCurveTo(720,90,800,110,850,190); g.lineTo(850,350); g.stroke();
+  g.lineWidth=1; g.fillStyle="#17323a";
+  g.fillText("近曲小管",330,66); g.fillText("再吸收 ~65%",322,88);
+  g.fillText("亨利氏環",520,404); g.fillText("遠曲小管／集尿管",700,96);
+  g.fillText("尿液 ↓",812,386);
+  g.fillStyle="#5b737c";
+  g.fillText("總 GFR（模型）"+fmt(r.nephron.totalGfrMlMin)+" mL/min，SNGFR "+fmt(r.nephron.sngfrNlMin,1)+" nL/min",250,404);
+}
+
+function applyPreset(id){
+  var p = PRESETS[id]; if(!p) return null;
+  state.female=p.female; state.age=p.age; state.scr=p.scr;
+  state.weight=p.weight; state.height=p.height;
+  $("age").value=p.age; $("scr").value=p.scr;
+  $("weight").value=p.weight; $("height").value=p.height;
+  return render();
+}
+function bind(){
+  $("sexM").addEventListener("click",function(){state.female=false;render();});
+  $("sexF").addEventListener("click",function(){state.female=true;render();});
+  [["age","age"],["scr","scr"],["weight","weight"],["height","height"],
+   ["rpf","rpf"],["gfrAbs","gfrAbs"],["nephronLoss","nephronLoss"],["comp","comp"]]
+  .forEach(function(pair){
+    $(pair[0]).addEventListener("input",function(e){
+      state[pair[1]]=parseFloat(e.target.value); render(); });
+  });
+  var presets=document.querySelectorAll("[data-preset]");
+  for(var i=0;i<presets.length;i++)(function(b){
+    b.addEventListener("click",function(){applyPreset(b.getAttribute("data-preset"));});
+  })(presets[i]);
+  var subs=document.querySelectorAll(".subBtn");
+  for(var j=0;j<subs.length;j++)(function(b){
+    b.addEventListener("click",function(){state.substance=b.getAttribute("data-sub");render();});
+  })(subs[j]);
+  $("syncGfr").addEventListener("click",function(){
+    var r=compute();
+    state.gfrAbs=Math.max(5,Math.min(200,Math.round(r.egfr*r.bsa/1.73)));
+    $("gfrAbs").value=state.gfrAbs; render();
+  });
+}
+bind(); render();
+
+window.__app = {
+  egfrCkEpi2021:egfrCkEpi2021, crClCockcroftGault:crClCockcroftGault,
+  bsaDuBois:bsaDuBois, ckdStage:ckdStage, filtrationFraction:filtrationFraction,
+  clearance:clearance, umolToMgDl:umolToMgDl, mgDlToUmol:mgDlToUmol,
+  nephronModel:nephronModel, SUBSTANCES:SUBSTANCES, PRESETS:PRESETS,
+  state:state, compute:compute, render:render, applyPreset:applyPreset
+};
+</script>
+</body>
+</html>
